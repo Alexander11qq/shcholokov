@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import posts, { compareProjects } from '../../posts';
 import styles from './DetailsPost.module.css';
 import { ProjectMedia } from './ProjectMedia';
@@ -19,18 +19,25 @@ export function DetailsPost() {
   const previous = ordered[index-1];
   const next = ordered[index+1];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     const focused = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const { position, top, left, width } = document.body.style;
     const title = document.title;
+    // Keep the catalogue in place, including mobile browsers, while the dialog scrolls.
+    Object.assign(document.body.style, {
+      position: 'fixed', top: `-${scrollY}px`, left: `-${scrollX}px`, width: '100%', overflow: 'hidden',
+    });
     element?.showModal();
-    document.body.style.overflow = 'hidden';
     return () => {
       element?.close();
-      document.body.style.overflow = overflow;
+      Object.assign(document.body.style, { position, top, left, width, overflow });
       document.title = title;
       focused?.focus({preventScroll:true});
+      window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
     };
   }, []);
 
